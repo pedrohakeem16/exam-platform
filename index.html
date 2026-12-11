@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Exam Platform</title>
+  <style>
+    :root{--bg:#f3f6f9;--ink:#14283b;--muted:#64748b;--brand:#0b6e8a;--line:#dbe4ec;--good:#1f7a46}
+    *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:linear-gradient(180deg,#dcebf5 0,#f3f6f9 280px);color:var(--ink)}
+    button,input,select{font:inherit} button{cursor:pointer}.wrap{max-width:760px;margin:auto;padding:16px}
+    .top{background:linear-gradient(120deg,#0f2a44,#0b6e8a);color:white}.top .in{max-width:760px;margin:auto;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+    .top h1{font-size:1.1rem;margin:0}.btn{border:0;border-radius:10px;padding:10px 16px;background:var(--brand);color:white;font-weight:700;text-decoration:none}.btn.light{background:transparent;border:1px solid #ffffff88}.btn.ghost{background:white;color:var(--brand);border:2px solid var(--brand)}.btn.red{background:#b3261e}
+    .card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}.login{max-width:420px;margin:28px auto}.sub{color:var(--muted);margin:4px 0}.err{color:#b3261e;min-height:22px}
+    label{display:block;font-weight:700;color:var(--muted);margin-top:12px}input[type=text],input[type=password],select{width:100%;margin-top:5px;padding:11px;border:1px solid var(--line);border-radius:10px}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}.tile{min-height:170px;border:0;border-radius:22px;padding:20px;text-align:left;color:#20364a}.tile strong{display:block;font-size:1.15rem;margin:14px 0 4px}.tile span{color:#64748b}
+    .tile:nth-child(1){background:#e5f1ef}.tile:nth-child(2){background:#e9edf8}.tile:nth-child(3){background:#f9efe5}.tile:nth-child(4){background:#eee9f5}
+    .banner{display:flex;align-items:center;gap:12px;background:#0b6e8a;color:white;border-radius:14px;padding:14px;margin-top:14px}.banner b{display:block}.banner small{opacity:.85}
+    .meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:.9rem}.exam{border-left:6px solid var(--brand)}.exam h3{margin:0 0 8px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .q{font-size:1.15rem;font-weight:700}.opts{display:grid;gap:9px}.opt{display:flex;gap:10px;border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}.opt input{width:18px}
+    .opt.selected{border-color:var(--brand);background:#eef5f8}.dots{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.dots button{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:white}.dots button.cur{background:var(--brand);color:white}.dots button.done{background:#eef5f8}
+    .bar{height:8px;border-radius:99px;background:#dbe5ec;margin:10px 0}.bar i{display:block;height:100%;background:var(--brand);border-radius:99px}.score{text-align:center;font-size:3rem;font-weight:700;color:var(--brand)}.muted{text-align:center;color:var(--muted)}
+    @media(max-width:520px){.grid{grid-template-columns:1fr}.tile{min-height:140px}.top .in{align-items:flex-start}.top h1{padding-top:5px}}
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    const users=[
+      {u:'sara',p:'1234',name:'Sara',role:'student'},
+      {u:'omar',p:'1234',name:'Omar',role:'student'},
+      {u:'teacher',p:'1234',name:'Teacher',role:'teacher'}
+    ];
+    const exams=[
+      {id:'math',title:'Mathematics: Equations & Functions',subject:'Mathematics',minutes:12,questions:[
+        {q:'What are the solutions of x² - 5x + 6 = 0?',options:['x = 1 and x = 6','x = 2 and x = 3','x = -2 and x = -3','x = 5 and x = 1'],answer:1,why:'Factor: (x - 2)(x - 3) = 0.'},
+        {q:'How many real solutions does x² + 2x + 5 = 0 have?',options:['0','1','2','Infinitely many'],answer:0,why:'The discriminant is negative.'},
+        {q:'If f(x) = 2x + 3, what is f(4)?',options:['7','11','14','20'],answer:1,why:'f(4) = 2(4) + 3 = 11.'},
+        {q:'What is the slope through A(1,2) and B(3,6)?',options:['1','2','3','4'],answer:1,why:'Slope = (6 - 2) / (3 - 1) = 2.'},
+        {q:'For A(1,2) and B(4,6), what is vector AB?',options:['(5,8)','(3,4)','(-3,-4)','(3,8)'],answer:1,why:'Subtract coordinates: (4-1,6-2)'}
+      ]},
+      {id:'phys',title:'Physics: Forces & Energy',subject:'Physics',minutes:10,questions:[
+        {q:'What is the SI unit of energy?',options:['Newton','Watt','Joule','Pascal'],answer:2,why:'Energy is measured in joules.'},
+        {q:'What is the weight of a 5 kg object (g=10)?',options:['5 N','50 N','15 N','500 N'],answer:1,why:'W = mg = 5 × 10.'},
+        {q:"Which formula expresses Newton's second law?",options:['F = ma','E = mc','P = F/m','v = dt'],answer:0,why:'Net force equals mass times acceleration.'}
+      ]}
+    ];
+    let state={user:null,view:'login',sect:null,exam:null,index:0,answers:[],results:[],draft:false};
+    const app=document.getElementById('app');
+    function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+    function renderTop(){
+      if(!state.user)return '';
+      return `<header class="top"><div class="in"><h1>Exam Platform</h1><div><strong>${esc(state.user.name)}</strong> <button class="btn light" onclick="logout()">Log out</button></div></div></header>`;
+    }
+    function shell(html){app.innerHTML=renderTop()+`<main class="wrap">${html}</main>`}
+    function login(){
+      shell(`<form class="card login" onsubmit="signIn(event)"><h2>Sign in</h2><p class="sub">Enter your username and password.</p><label>Username<input id="lu" type="text" autocomplete="username" value="sara"></label><label>Password<input id="lp" type="password" autocomplete="current-password" value="1234"></label><p class="err" id="err"></p><button class="btn" style="width:100%">Sign in</button><p class="sub">Demo: <b>sara / 1234</b> or <b>teacher / 1234</b></p></form>`);
+    }
+    function signIn(e){e.preventDefault();const u=users.find(x=>x.u===lu.value.trim().toLowerCase()&&x.p===lp.value);if(!u){err.textContent='Incorrect username or password.';return}state.user=u;state.view='home';home()}
+    function logout(){state={user:null,view:'login',sect:null,exam:null,index:0,answers:[],results:[],draft:false};login()}
+    function home(){
+      shell(`<h2>Hi ${esc(state.user.name)} 👋</h2><p class="sub">What would you like to do?</p><div class="grid">
+        <button class="tile" onclick="openSect('official')"><strong>📄 Official exams</strong><span>Past exam papers</span></button>
+        <button class="tile" onclick="openSect('mock')"><strong>⏱️ Mock exams</strong><span>Timed practice</span></button>
+        <button class="tile" onclick="openSect('lessons')"><strong>📖 Lessons</strong><span>Structured study chapters</span></button>
+        <button class="tile" onclick="openSect('results')"><strong>📊 Results</strong><span>Review your progress</span></button>
+      </div>`);
+    }
+    function openSect(s){
+      state.sect=s;
+      if(s==='lessons'){shell(`<button class="btn ghost" onclick="home()">← Home</button><h2>Lessons</h2><div class="card"><h3>Mathematics</h3><p class="sub">Equations and inequalities · Functions · Geometry</p><button class="btn" onclick="lesson()">Open lesson</button></div><div class="card"><h3>Physics</h3><p class="sub">Motion · Forces · Work and energy</p></div>`);return}
+      if(s==='results'){let r=state.results;if(!r.length){shell(`<button class="btn ghost" onclick="home()">← Home</button><h2>Results</h2><div class="card"><p class="muted">No results yet.</p></div>`)}else{shell(`<button class="btn ghost" onclick="home()">← Home</button><h2>Results</h2>`+r.map(x=>`<div class="card"><b>${esc(x.title)}</b><div class="meta"><span>${x.score}/${x.total} correct</span><span>${Math.round(x.score/x.total*100)}%</span></div></div>`).join(''))}return}
+      let list=exams.map((e,i)=>`<div class="card exam"><h3>${esc(e.title)}</h3><div class="meta"><span>${e.subject}</span><span>${e.questions.length} questions</span><span>${e.minutes} min</span></div><div class="row"><button class="btn" onclick="start(${i})">Start exam</button></div></div>`).join('');
+      shell(`<button class="btn ghost" onclick="home()">← Home</button><h2>${s==='official'?'Official exams':'Mock exams'}</h2>${list}`);
+    }
+    function lesson(){shell(`<button class="btn ghost" onclick="openSect('lessons')">← Lessons</button><div class="banner"><div><small>Mathematics · Chapter 1</small><b>Equations and inequalities</b></div></div><div class="card"><h3>Key ideas</h3><ul><li>Do the same operation on both sides of an equation.</li><li>A quadratic can be solved by factoring or with the discriminant.</li><li>Dividing or multiplying an inequality by a negative number flips the sign.</li></ul></div><div class="card"><b>Worked example</b><p>Solve 3x - 7 = 11</p><ol><li>Add 7: 3x = 18</li><li>Divide by 3: x = 6</li></ol></div>`)}
+    function start(i){state.exam=i;state.index=0;state.answers=[];renderExam()}
+    function renderExam(){
+      const e=exams[state.exam],q=e.questions[state.index],pct=Math.round((state.index+1)/e.questions.length*100);
+      shell(`<button class="btn ghost" onclick="openSect('mock')">← Leave exam</button><div class="banner"><div><small>${esc(e.subject)}</small><b>${esc(e.title)}</b></div></div><div class="card"><div class="meta"><span>Question ${state.index+1} of ${e.questions.length}</span></div><div class="bar"><i style="width:${pct}%"></i></div><p class="q">${esc(q.q)}</p><div class="opts">${q.options.map((o,i)=>`<label class="opt ${state.answers[state.index]==i?'selected':''}"><input type="radio" name="opt" ${state.answers[state.index]==i?'checked':''} onchange="choose(${i})"><span>${esc(o)}</span></label>`).join('')}</div><div class="row"><button class="btn ghost" onclick="prev()" ${state.index===0?'disabled':''}>Previous</button>${state.index===e.questions.length-1?`<button class="btn" onclick="finish()">Finish & submit</button>`:`<button class="btn" onclick="next()">Next</button>`}</div><div class="dots">${e.questions.map((_,i)=>`<button class="${i===state.index?'cur':state.answers[i]!=null?'done':''}" onclick="gotoQ(${i})">${i+1}</button>`).join('')}</div></div>`);
+    }
+    function choose(i){state.answers[state.index]=i;renderExam()}
+    function next(){state.index=Math.min(exams[state.exam].questions.length-1,state.index+1);renderExam()}
+    function prev(){state.index=Math.max(0,state.index-1);renderExam()}
+    function gotoQ(i){state.index=i;renderExam()}
+    function finish(){
+      const e=exams[state.exam],score=e.questions.reduce((n,q,i)=>n+(state.answers[i]==q.answer?1:0),0);
+      state.results.push({title:e.title,score,total:e.questions.length});
+      shell(`<button class="btn ghost" onclick="openSect('results')">← Results</button><div class="card score">${score} / ${e.questions.length}</div><p class="muted">${Math.round(score/e.questions.length*100)}%</p><h2>Review</h2>${e.questions.map((q,i)=>`<div class="card"><b>${esc(q.q)}</b><p>${state.answers[i]!=null?'Your answer: '+esc(q.options[state.answers[i]]):'No answer'}</p><p><b>Correct:</b> ${esc(q.options[q.answer])}</p><p class="sub">${esc(q.why)}</p></div>`).join('')}`);
+    }
+    login();
+  </script>
+</body>
+</html>
